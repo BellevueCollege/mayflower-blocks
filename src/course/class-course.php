@@ -192,17 +192,21 @@ class Mayflower_Blocks_Course {
 		$course_data = $this->dataapi_load_course();
 
 		if ( $course_data ) { //if there is course data, return course information
-			$title = "<strong>{$course_data['subject']} {$course_data['number']}:</strong> {$course_data['title']} <span class='badge text-bg-secondary badge-secondary'>" .
-				( $course_data['variable'] ? 'variable' : $course_data['credits'] ) . ' <abbr title="'. __( 'credits', 'mayflower-blocks' ) .'">cr</abbr>.</span>';
+			$subject_html = esc_html( $course_data['subject'] );
+			$number_html  = esc_html( $course_data['number'] );
+			$title_html   = esc_html( $course_data['title'] );
+
+			$title = "<strong>$subject_html $number_html:</strong> $title_html <span class='badge text-bg-secondary badge-secondary'>" .
+				( $course_data['variable'] ? 'variable' : esc_html( $course_data['credits'] ) ) . ' <abbr title="'. __( 'credits', 'mayflower-blocks' ) .'">cr</abbr>.</span>';
 
 			$url = $this->link_base_url . str_replace( '&', '', $course_data['subject'] ) .
 				( $course_data['common'] ? '%26' : '' ) . '/' .
 				$course_data['number'];
 
-			$description = $course_data['description'];
+			$description = esc_html( $course_data['description'] );
 
-			$catalog_text = 'View ' . $course_data['subject'] . ' '
-				. $course_data['number'] . ' in the Academic Catalog';
+			$catalog_text = 'View ' . $subject_html . ' '
+				. $number_html . ' in the Academic Catalog';
 
 			$catalog_btn_class = "ms-1 ml-1 mb-1";
 			$hcx_btn_class = "ms-1 ml-1 mb-1";
@@ -214,7 +218,7 @@ class Mayflower_Blocks_Course {
 
 			$catalog_link = $catalog_url ? "<a class='$catalog_btn_class' href='$catalog_url'>$catalog_text</a>" : '';
 
-			$hcx_text = 'Explore ' . $course_data['subject'] . ' courses in ctcLink';
+			$hcx_text = 'Explore ' . $subject_html . ' courses in ctcLink';
 
 			$hcx_link = $hcx_url ? "<a class='$hcx_btn_class' href='$hcx_url'>$hcx_text</a>" : '';
 
