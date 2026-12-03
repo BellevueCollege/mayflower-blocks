@@ -1,6 +1,10 @@
 <?php
 
 class Mayflower_Blocks_Course {
+	// headingTag is printed as the element name, so only these exact values may be used.
+	const ALLOWED_HEADING_TAGS = array( 'h2', 'h3', 'h4', 'h5', 'h6', 'p' );
+	const DEFAULT_HEADING_TAG  = 'h2';
+
 	private $link_base_url        = 'https://www.bellevuecollege.edu/classes/All/';
 	private $dataapi_base_url     = 'https://www2.bellevuecollege.edu/data/api/v1/course/';
 	private $catalog_base_url     = false;
@@ -15,7 +19,7 @@ class Mayflower_Blocks_Course {
 		$this->subject = $subject;
 		$this->number = $number;
 		$this->description = $description;
-		$this->headingTag = $headingTag;
+		$this->headingTag = in_array( $headingTag, self::ALLOWED_HEADING_TAGS, true ) ? $headingTag : self::DEFAULT_HEADING_TAG;
 
 		$this->catalog_base_url     = defined( 'ACALOG_BASE_URL' )     ? ACALOG_BASE_URL     : false;
 		$this->catalog_base_api_url = defined( 'ACALOG_BASE_API_URL' ) ? ACALOG_BASE_API_URL : false;
