@@ -24,28 +24,39 @@ class Mayflower_Blocks_Course {
 
 	/**
 	 * Fetch Course Data from Data API in JSON format
+	 *
+	 * The cache is shared across the network, so it is keyed on a hash of the
+	 * exact request URL. Only successful responses that contain a course are
+	 * cached, so errors and empty results are never served to other pages.
 	 */
 	private function dataapi_fetch_json() {
 
-		$key = esc_attr( 'mfblocks-course-' . $this->subject . $this->number );
-		$raw_data = get_site_transient( $key );
+		// Build request URL
+		// Example: https://www.bellevuecollege.edu/data/api/v1/course/ACCT/101
+		$api_url = $this->dataapi_base_url . urlencode( $this->subject ) . '/'. urlencode( $this->number );
 
-		if ( ! $raw_data ) {
-			// Build request URL
-			// Example: https://www.bellevuecollege.edu/data/api/v1/course/ACCT/101
-			$api_url = $this->dataapi_base_url . urlencode( $this->subject ) . '/'. urlencode( $this->number );
+		$key         = 'mfblocks-course-' . hash( 'sha256', $api_url );
+		$course_json = get_site_transient( $key );
 
-			// Get raw data from API
-			$raw_data = wp_remote_get( $api_url );
-
-			if ( is_array( $raw_data ) ) {
-				set_site_transient( $key, $raw_data, 15 * 60 ); // 15 mins
-			}
-
+		if ( $course_json ) {
+			return $course_json;
 		}
 
-		// Return JSON if successful, otherwise return false
-		return is_array( $raw_data ) ? json_decode( $raw_data['body'] ) : false;
+		// Get raw data from API
+		$raw_data = wp_remote_get( $api_url );
+
+		if ( ! is_array( $raw_data ) ) {
+			return false;
+		}
+
+		$course_json = json_decode( $raw_data['body'] );
+		$status      = (int) $raw_data['response']['code'];
+
+		if ( $status >= 200 && $status < 300 && isset( $course_json->course ) ) {
+			set_site_transient( $key, $course_json, 15 * 60 ); // 15 mins
+		}
+
+		return $course_json;
 	}
 
 	/**
@@ -132,7 +143,7 @@ class Mayflower_Blocks_Course {
 			error_log( 'mfblocks: missing course subject, number, or catalog — ' . urldecode( $course_subject ) . ' ' . urldecode( $course_number ) . ' ' . $catalog );
 			return false;
 		}
-		$transient_name = sanitize_key( 'mfblocks-catalog-course-id-' . base64_encode( $catalog . $course_subject . $course_number ) );
+		$transient_name = 'mfblocks-catalog-course-id-' . hash( 'sha256', wp_json_encode( array( $catalog, $course_subject, $course_number ) ) );
 		$course_id      = get_site_transient( $transient_name );
 
 		if ( $course_id ) {
